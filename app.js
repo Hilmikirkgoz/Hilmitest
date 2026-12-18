@@ -155,8 +155,7 @@ async function openMGMForCoordinates(lat, lng, trigger, dropdown) {
 
     // MGM güncel URL formatı: il parametresi zorunlu, ilce opsiyonel
     // MGM siteleri bazen Türkçe karakterleri (ü, ç, ş, ı, ğ, ö) URL'de kabul etmez.
-    // Güvenli olmak için Türkçe karakterleri ASCII'ye çevir (transliterasyon):
-    //  ü→u, ç→c, ş→s, ı→i, ğ→g, ö→o (büyük harfler de aynı)
+    // Güvenli olmak için: 1) Türkçe→ASCII, 2) lowercase (URL standardı)
     function toAscii(str) {
       return str
         .replace(/[üÜ]/g, 'u')
@@ -164,7 +163,8 @@ async function openMGMForCoordinates(lat, lng, trigger, dropdown) {
         .replace(/[şŞ]/g, 's')
         .replace(/[ıİ]/g, 'i')
         .replace(/[ğĞ]/g, 'g')
-        .replace(/[öÖ]/g, 'o');
+        .replace(/[öÖ]/g, 'o')
+        .toLowerCase();
     }
 
     // Eğer ilçe bulunamadıysa veya ilçe == ilse, sadece il parametresi gönder (il bazlı sayfa)
