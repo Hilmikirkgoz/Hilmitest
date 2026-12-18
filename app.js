@@ -136,23 +136,29 @@ async function openMGMForCoordinates(lat, lng, trigger, dropdown) {
     // BigDataCloud reverse geocoding ile yapılandırılmış adres bileşenlerini al
     const addr = await reverseAddressComponents(lat, lng);
     // addr: { locality, city, principalSubdivision, administrative[] }
-    // principalSubdivision = il, city/locality = ilçe
-    let il = addr.principalSubdivision || '';
-    let ilce = addr.city || addr.locality || '';
+    // Öncelik: administrative array (en detaylı), sonra city/locality/principalSubdivision
+    let il = '';
+    let ilce = '';
 
-    // administrative array'inden de il/ilçe çıkarabiliriz (daha güvenilir)
-    if (!il || !ilce) {
-      for (const adm of addr.administrative) {
-        if (adm.adminLevel === 4 && !il) il = adm.name;      // il
-        if (adm.adminLevel === 6 && !ilce) ilce = adm.name;   // ilçe
-      }
+    // 1. administrative array'den il (adminLevel 4) ve ilçe (adminLevel 6) al
+    for (const adm of addr.administrative || []) {
+      if (adm.adminLevel === 4 && !il) il = adm.name;      // il
+      if (adm.adminLevel === 6 && !ilce) ilce = adm.name;   // ilçe
     }
+
+    // 2. Fallback: principalSubdivision (il) ve city/locality (ilçe)
+    if (!il) il = addr.principalSubdivision || '';
+    if (!ilce) ilce = addr.city || addr.locality || '';
+
+    // 3. Son çare: ilçe hala boşsa ve il doluysa, ilçe = il (MGM il bazlı sayfa açar)
+    //    Ama bu durumda ilçe parametresini GÖNDERMEYİZ, sadece il ile MGM anasayfasını açar.
 
     // MGM güncel URL formatı: il parametresi zorunlu, ilce opsiyonel
     // Türkçe karakterler URLSearchParams ile otomatik encode edilir
+    // Eğer ilçe bulunamadıysa veya ilçe == ilse, sadece il parametresi gönder (il bazlı sayfa)
     const params = new URLSearchParams();
     if (il) params.set('il', il);
-    if (ilce) params.set('ilce', ilce);
+    if (ilce && ilce !== il) params.set('ilce', ilce);
 
     const mgmUrl = `https://www.mgm.gov.tr/tahmin/il-ve-ilceler.aspx?${params.toString()}`;
     console.log('[MGM] Reverse geocode:', addr, '-> il:', il, 'ilce:', ilce, '-> URL:', mgmUrl);
