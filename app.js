@@ -154,11 +154,23 @@ async function openMGMForCoordinates(lat, lng, trigger, dropdown) {
     //    Ama bu durumda ilçe parametresini GÖNDERMEYİZ, sadece il ile MGM anasayfasını açar.
 
     // MGM güncel URL formatı: il parametresi zorunlu, ilce opsiyonel
-    // Türkçe karakterler URLSearchParams ile otomatik encode edilir
+    // MGM siteleri bazen Türkçe karakterleri (ü, ç, ş, ı, ğ, ö) URL'de kabul etmez.
+    // Güvenli olmak için Türkçe karakterleri ASCII'ye çevir (transliterasyon):
+    //  ü→u, ç→c, ş→s, ı→i, ğ→g, ö→o (büyük harfler de aynı)
+    function toAscii(str) {
+      return str
+        .replace(/[üÜ]/g, 'u')
+        .replace(/[çÇ]/g, 'c')
+        .replace(/[şŞ]/g, 's')
+        .replace(/[ıİ]/g, 'i')
+        .replace(/[ğĞ]/g, 'g')
+        .replace(/[öÖ]/g, 'o');
+    }
+
     // Eğer ilçe bulunamadıysa veya ilçe == ilse, sadece il parametresi gönder (il bazlı sayfa)
     const params = new URLSearchParams();
-    if (il) params.set('il', il);
-    if (ilce && ilce !== il) params.set('ilce', ilce);
+    if (il) params.set('il', toAscii(il));
+    if (ilce && ilce !== il) params.set('ilce', toAscii(ilce));
 
     const mgmUrl = `https://www.mgm.gov.tr/tahmin/il-ve-ilceler.aspx?${params.toString()}`;
     console.log('[MGM] Reverse geocode:', addr, '-> il:', il, 'ilce:', ilce, '-> URL:', mgmUrl);
