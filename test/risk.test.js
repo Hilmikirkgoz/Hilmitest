@@ -58,9 +58,32 @@ test('sert hamle ve yan rüzgâr birleşince riskli', () => {
   assert.equal(r.level, 'bad');
 });
 
-test('sürüş hissi: 5 °C ve 90 km/s → ~5 °C (apparent kullanılır, ek soğuma minimal)', () => {
-  // Yeni formül: 5 °C'de apparent'e yakın kalır (korunaklı sürücü için)
-  near(ridingFeel(5, 5, 90, 15), 4.5, 0.5);
+test('sürüş hissi: 5 °C ve 90 km/s → rüzgâr soğuması uygulanır (standart formül)', () => {
+  // 5 °C'de standart rüzgâr soğuması geçerli (≤10°C)
+  // vRel=90, wind10m=15 → extraWind=75 → vEff=75
+  // WC = 13.12 + 0.6215*5 - 11.37*75^0.16 + 0.3965*5*75^0.16 ≈ -2.5°C
+  near(ridingFeel(5, 5, 90, 15), -2.5, 0.5);
+});
+
+test('sürüş hissi: 10 °C ve 90 km/s → rüzgâr soğuması uygulanır', () => {
+  // 10 °C sınırda, hala formül geçerli
+  // WC ≈ 4.6°C
+  near(ridingFeel(10, 10, 90, 15), 4.6, 0.5);
+});
+
+test('sürüş hissi: 15 °C ve 90 km/s → hafif konvektif soğuma (apparent korur)', () => {
+  // 10-20°C arası: hafif soğuma ama apparent'tan düşük olmaz
+  // extraWind=75 → cooling=0.65°C → temp-cooling=14.35, base=15 → max=15
+  const result = ridingFeel(15, 15, 90, 15);
+  assert.equal(result, 15);
+});
+
+test('sürüş hissi: 15 °C ve 90 km/s, apparent 12 → soğuma uygulanır', () => {
+  // apparent temp'ten düşükse soğuma etkisi görünür
+  // temp=15, apparent=12, vRel=90, wind10m=15
+  // cooling=0.65 → temp-cooling=14.35, base=12 → max=14.35
+  const result = ridingFeel(15, 12, 90, 15);
+  near(result, 14.35, 0.1);
 });
 
 test('20 °C üstünde sürüş hissi hava servisinin hissedilen değerini kullanır', () => {
@@ -76,8 +99,9 @@ test('nemli ve 1 °C: buzlanma ve soğuk birlikte uyarılır', () => {
 
 test('kuru ve -3 °C: buzlanma ile soğuk aynı aile, birleşip riskliye sıçramaz', () => {
   const r = assess({ ...base, temp: -3, feels: -6, humidity: 50 }, ctx);
-  // Yeni formül: apparent (-6) ile hafif ek soğuma karışımı → ~-8 °C (eski: <-10)
-  assert.ok(r.feel < -5 && r.feel > -10, `sürüş hissi ${r.feel}`);
+  // Yeni formül: -3°C, vRel≈80, wind10m=10 → extraWind=70 → vEff=70
+  // WC = 13.12 + 0.6215*(-3) - 11.37*70^0.16 + 0.3965*(-3)*70^0.16 ≈ -15°C
+  assert.ok(r.feel < -10 && r.feel > -18, `sürüş hissi ${r.feel}`);
   assert.equal(r.level, 'warn');
   assert.ok(r.score < 60);
 });

@@ -148,7 +148,8 @@ async function openMGMForCoordinates(lat, lng, trigger, dropdown) {
       }
     }
 
-    // MGM URL'si oluştur: il zorunlu, ilce opsiyonel
+    // MGM güncel URL formatı: il parametresi zorunlu, ilce opsiyonel
+    // Türkçe karakterler URLSearchParams ile otomatik encode edilir
     const params = new URLSearchParams();
     if (il) params.set('il', il);
     if (ilce) params.set('ilce', ilce);
@@ -158,8 +159,9 @@ async function openMGMForCoordinates(lat, lng, trigger, dropdown) {
     window.open(mgmUrl, '_blank', 'noopener');
   } catch (e) {
     console.error('MGM reverse geocoding failed:', e);
-    // Hata durumunda arama sayfasına fallback
-    window.open(`https://www.mgm.gov.tr/arama/sonuc?q=${lat.toFixed(4)}%2C${lng.toFixed(4)}`, '_blank', 'noopener');
+    // Hata durumunda MGM arama sayfasına fallback (koordinat bazlı)
+    const searchUrl = `https://www.mgm.gov.tr/arama/sonuc?q=${encodeURIComponent(lat.toFixed(4) + ',' + lng.toFixed(4))}`;
+    window.open(searchUrl, '_blank', 'noopener');
   } finally {
     trigger.innerHTML = originalHtml;
     trigger.disabled = false;
