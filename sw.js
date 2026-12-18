@@ -1,6 +1,6 @@
 // Uygulama kabuğunu önbelleğe alır: ilk yüklemeden sonra internet olmasa da arayüz açılır.
 // Hava, rota ve yer adı istekleri önbelleğe alınmaz; uygulama bunları kendi yönetir.
-const VERSION = 'motohava-v1';
+const VERSION = 'hilmitest-v1';
 const SHELL = [
   './',
   'index.html',
@@ -33,7 +33,7 @@ const SHELL = [
   'icons/icon-512.png',
   'icons/apple-touch-icon.png',
 ];
-const TILE_CACHE = 'motohava-tiles-v1';
+const TILE_CACHE = 'hilmitest-tiles-v1';
 const TILE_LIMIT = 400;
 
 self.addEventListener('install', (event) => {

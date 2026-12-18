@@ -1,4 +1,4 @@
-// Motohava arayüzü: rota ekleme, harita, durak listesi, kalkış saati şeridi, canlı takip.
+// Hilmitest arayüzü: rota ekleme, harita, durak listesi, kalkış saati şeridi, canlı takip.
 import { CONFIG } from './lib/config.js';
 import { buildRoute, samplePoints, sliceRoute, snapToRoute, decimate } from './lib/geo.js';
 import { parseRouteBytes, parseMapLink, parseDurationMinutes, toWaypoint, RouteError } from './lib/parse.js';

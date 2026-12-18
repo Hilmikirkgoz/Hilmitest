@@ -1,7 +1,7 @@
 {
-  "name": "motohava",
+  "name": "hilmitest",
   "version": "0.1.0",
-  "description": "Motosiklet için rota boyunca varış saatine göre hava durumu",
+  "description": "Motosiklet rotası için varış saatine göre hava durumu ve risk analizi (PWA)",
   "type": "module",
   "private": true,
   "scripts": {
