@@ -1,0 +1,14 @@
+{
+  "name": "motohava",
+  "version": "0.1.0",
+  "description": "Motosiklet için rota boyunca varış saatine göre hava durumu",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "serve": "python3 -m http.server 8080"
+  },
+  "devDependencies": {
+    "@xmldom/xmldom": "^0.9.8"
+  }
+}

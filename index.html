@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Motohava</title>
+  <meta name="description" content="Motosiklet rotanın her 50 km'sinde, o noktaya varacağın saatin hava tahmini.">
+  <meta name="theme-color" content="#16202B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Motohava">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app" id="app" data-map="m">
+    <header class="top">
+      <h1 class="brand">Motohava</h1>
+      <div class="actions">
+        <button class="btn ghost" id="btnLive" type="button" aria-pressed="false" aria-label="Canlı takip">Takip</button>
+        <button class="btn ghost" id="btnRoute" type="button">Rota</button>
+        <button class="btn ghost icon" id="btnSettings" type="button" aria-label="Ayarlar"></button>
+      </div>
+    </header>
+
+    <section class="mapwrap" aria-label="Rota haritası">
+      <div id="map"></div>
+      <button class="mapsize" id="btnMapSize" type="button" aria-label="Haritayı büyüt veya küçült"></button>
+    </section>
+
+    <main class="scroller" id="scroller">
+      <section class="empty" id="empty" hidden>
+        <h2>Rotanı ekle</h2>
+        <p>Google, Apple veya Yandex haritalarından dışa aktardığın GPX/KML dosyasını yükle ya da yol tarifi linkini yapıştır. Rotanın her 50 km'sinde, oraya varacağın saatin tahminini göstereyim.</p>
+        <div class="empty-actions">
+          <button class="btn solid" id="emptyRoute" type="button">Rota ekle</button>
+          <button class="btn outline" id="emptyDemo" type="button">Örnek rotayı dene</button>
+        </div>
+      </section>
+
+      <div id="content" hidden>
+        <section class="verdict" id="summary" aria-live="polite"></section>
+        <div class="live-bar" id="banner" hidden></div>
+        <section class="depart" id="depart" aria-label="Kalkış saati"></section>
+        <ol class="stops" id="stops"></ol>
+        <footer class="credits">
+          Hava: Open-Meteo. Harita: OpenStreetMap, CARTO. Rota: OSRM. Tahminler yol koşullarını ve trafiği kapsamaz; sürüş kararı sana aittir.
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="routeDialog" aria-labelledby="routeTitle">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="routeTitle">Rota ekle</h2>
+        <button class="btn plain icon" id="routeClose" type="button" aria-label="Kapat"></button>
+      </div>
+
+      <div class="seg" role="tablist" aria-label="Rota kaynağı">
+        <button type="button" role="tab" data-tab="file" aria-selected="true">Dosya</button>
+        <button type="button" role="tab" data-tab="link" aria-selected="false">Link</button>
+        <button type="button" role="tab" data-tab="addr" aria-selected="false">Adres</button>
+      </div>
+
+      <div class="panel" id="tab-file">
+        <p>Google My Maps'ten dışa aktardığın KML/KMZ ya da herhangi bir uygulamadan GPX dosyası. Dosya rotanın gerçek çizgisini taşıdığı için en doğru sonucu verir.</p>
+        <label class="btn solid filebtn" for="fileInput">Dosya seç</label>
+        <input type="file" id="fileInput" hidden>
+      </div>
+
+      <div class="panel" id="tab-link" hidden>
+        <p>Google, Apple veya Yandex haritalarındaki yol tarifi linki. Tarayıcının adres çubuğundaki uzun linki yapıştır; <b>maps.app.goo.gl</b> gibi kısa linkler çözülemez.</p>
+        <textarea id="linkInput" rows="3" placeholder="https://www.google.com/maps/dir/..." spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+        <button class="btn solid" id="linkGo" type="button">Rotayı oluştur</button>
+      </div>
+
+      <div class="panel" id="tab-addr" hidden>
+        <p>Başlangıç, varış ve istersen ara duraklar. Ara duraklar rotayı istediğin yola çeker.</p>
+        <div id="addrList" class="addr-list"></div>
+        <div class="row-actions">
+          <button class="btn outline" id="addrAdd" type="button">Ara durak ekle</button>
+          <button class="btn outline" id="addrHere" type="button">Başlangıç: konumum</button>
+        </div>
+        <button class="btn solid" id="addrGo" type="button">Rotayı oluştur</button>
+      </div>
+
+      <p class="msg" id="routeMsg" role="status" hidden></p>
+
+      <div class="recent" id="recentWrap" hidden>
+        <h3>Son rotalar</h3>
+        <ul id="recent"></ul>
+      </div>
+      <button class="btn plain demo" id="btnDemo" type="button">Örnek rotayı dene</button>
+    </div>
+  </dialog>
+
+  <dialog id="settingsDialog" aria-labelledby="setTitle">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="setTitle">Ayarlar</h2>
+        <button class="btn plain icon" id="setClose" type="button" aria-label="Kapat"></button>
+      </div>
+
+      <div class="field">
+        <label for="speed">Ortalama hız (molalar dahil)</label>
+        <div class="speed-row">
+          <input type="range" id="speed" min="40" max="130" step="1">
+          <output id="speedOut" for="speed"></output>
+        </div>
+        <p class="hint">Varış saatlerini bu hızla hesaplarım. Canlı takipte gerçek hızına geçerim.</p>
+      </div>
+
+      <div class="field">
+        <label for="durInput">Süreden hız hesapla</label>
+        <div class="dur-row">
+          <input type="text" id="durInput" inputmode="text" placeholder="Haritadaki süre, ör. 4:30" autocomplete="off">
+          <button class="btn outline" id="durGo" type="button">Uygula</button>
+        </div>
+        <p class="hint" id="durHint">Apple veya Google Haritalar'ın verdiği süreyi gir; ortalama hızı rotanın mesafesine göre ayarlarım. Biçim: 4:30 ya da 4 sa 30 dk.</p>
+      </div>
+
+      <fieldset class="field">
+        <legend>Hava noktaları arası mesafe</legend>
+        <div class="seg" id="intervalSeg" role="radiogroup">
+          <button type="button" role="radio" data-km="25" aria-checked="false">25 km</button>
+          <button type="button" role="radio" data-km="50" aria-checked="false">50 km</button>
+          <button type="button" role="radio" data-km="75" aria-checked="false">75 km</button>
+          <button type="button" role="radio" data-km="100" aria-checked="false">100 km</button>
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <button class="btn outline" id="btnClear" type="button">Kayıtlı rotaları ve önbelleği sil</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="vendor/leaflet.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "Motohava",
+  "short_name": "Motohava",
+  "description": "Motosiklet rotanın her 50 km'sinde, o noktaya varacağın saatin hava tahmini.",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#16202B",
+  "theme_color": "#16202B",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
