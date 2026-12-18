@@ -49,12 +49,12 @@ npm run serve   # http://localhost:8080
 
 Her durakta **dropdown** ile açılır:
 - **AccuWeather** — arama sayfası (koordinatlar dolu gelir)
-- **MGM (Meteo Türkiye)** — resmi il/ilçe tahmin sayfası
+- **MGM (Meteo Türkiye)** — resmi il/ilçe tahmin sayfası (enlem/boylamdan otomatik il/ilçe tespiti, Türkçe karakter uyumlu)
 
 ## 🧪 Testler
 
 ```bash
-npm test   # 68 birim testi (geometri, parsing, hava, risk, plan)
+npm test   # 71 birim testi (geometri, parsing, hava, risk, plan)
 ```
 
 ## 📁 Proje Yapısı

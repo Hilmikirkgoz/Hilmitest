@@ -62,9 +62,13 @@ app.js → renderSummary, renderDepart, renderStops, drawRoute
   - Visibility: <3km Dikkat, <1km Riskli
   - Night: bonus risk after sunset
 - **Family grouping**: same family takes worst; different family 2nd serious factor adds +8
-- **ridingFeel(temp, apparent, vRel, wind10m=15)**:
-  - ≥5°C: uses `apparent_temperature` directly (clothed rider assumption)
-  - <5°C: extra wind = `min(vRel - wind10m, 30)` → standard wind chill → 70% apparent + 30% wc blend
+- **ridingFeel(temp, apparent, vRel, wind10m=15)** — *Standard Wind Chill (Environment Canada/NWS)*:
+  - **≤10°C**: Full wind chill formula `T_wc = 13.12 + 0.6215*T - 11.37*v^0.16 + 0.3965*T*v^0.16`
+    - Effective wind `v` = motorcycle speed + headwind component (capped at 100 km/h)
+    - Example: 80 km/h, -3°C, 15 km/h 10m wind → `v_eff ≈ 70` → **-15°C**
+  - **10–20°C**: Light convective cooling (~0.1°C per 10 km/h extra wind), never below `apparent`
+  - **>20°C**: No wind chill, uses `apparent_temperature` directly
+  - *Note: Formula valid to ~50 km/h officially; extended to 100 km/h for motorcycle realism*
 
 ## UI Components (app.js)
 | Component | Description |
@@ -101,23 +105,26 @@ app.js → renderSummary, renderDepart, renderStops, drawRoute
 - **Reverse geocode**: `https://api.bigdatacloud.net/data/reverse-geocode-client` (free)
 - **Map tiles**: `https://tile.openstreetmap.org/{z}/{x}/{y}.png` (OSM Standard, no key)
 - **MGM link builder**: `https://www.mgm.gov.tr/tahmin/il-ve-ilceler.aspx?il=X&ilce=Y`
+  - Resolves il/ilçe from coordinates via BigDataCloud `administrative[]` array (adminLevel 4=il, 6=ilçe)
+  - Falls back to `principalSubdivision`/`city`/`locality` if needed
+  - Turkish chars transliterated to ASCII + lowercased (Düzce/Akçakoca → duzce/akcakoca)
+  - Omits `ilce` param if it equals `il` (avoids `il=Ankara&ilce=Ankara`)
 - **AccuWeather link**: `https://www.accuweather.com/en/search-locations?query=lat,lon`
 
 ## Known Limitations
 1. **OSRM ≠ Google/Apple route** — distance/duration may differ. Use KML/KMZ for exact match or Settings → "Calculate speed from duration"
 2. **No Apple WeatherKit** — requires paid Apple Developer Program ($99/yr)
-3. **Wind chill formula** limited to 50 km/h; `ridingFeel` mitigates for motorcycle speeds
-4. **Short links** (`maps.app.goo.gl`) cannot be resolved client-side
-5. **Nominatim rate limit** 1 req/s — `resolveWaypoints` adds 1.1s delay between requests
-6. **HTTPS mandatory** for geolocation, SW, PWA
-7. **Dark mode map** — OSM has no dark tiles; CSS `filter: invert()` on `#map`
-8. **No background location** on iOS — live tracking only while app foreground + screen on
-9. **No push notifications** — alerts in-app only
+3. **Short links** (`maps.app.goo.gl`) cannot be resolved client-side
+4. **Nominatim rate limit** 1 req/s — `resolveWaypoints` adds 1.1s delay between requests
+5. **HTTPS mandatory** for geolocation, SW, PWA
+6. **Dark mode map** — OSM has no dark tiles; CSS `filter: invert()` on `#map`
+7. **No background location** on iOS — live tracking only while app foreground + screen on
+8. **No push notifications** — alerts in-app only
 
 ## Development Commands
 ```bash
 npm install          # installs @xmldom/xmldom for tests
-npm test             # 68 tests (geo, parse, plan, risk, weather)
+npm test             # 71 tests (geo, parse, plan, risk, weather)
 npm run serve        # python3 -m http.server 8080 → http://localhost:8080
 ```
 
